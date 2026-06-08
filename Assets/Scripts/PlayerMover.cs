@@ -17,10 +17,10 @@ namespace AdvancedController
         /// 台阶高度比例。
         /// 用于计算胶囊体的分段比例，以及角色能自动跨过的最大台阶高度。
         /// </summary>
-        [Header("Collider Settings:")] 
-        [Range(0f, 1f)] [SerializeField] private float stepHeightRatio = 0.1f;
-        
-        [SerializeField] private float colliderHeight = 2f;   // 胶囊体总高度
+        [Header("Collider Settings:")] [Range(0f, 1f)] [SerializeField]
+        private float stepHeightRatio = 0.1f;
+
+        [SerializeField] private float colliderHeight = 2f; // 胶囊体总高度
         [SerializeField] private float colliderThickness = 1f; // 胶囊体直径（厚度）
         [SerializeField] private Vector3 colliderOffset = Vector3.zero; // 胶囊体中心点的偏移量
 
@@ -29,22 +29,25 @@ namespace AdvancedController
         private CapsuleCollider col;
         private RaycastSensor sensor; // 射线传感器，用于代替物理碰撞检测地面
 
-        private bool isGrounded;      // 是否接触地面
+        private bool isGrounded; // 是否接触地面
         private float baseSensorRange; // 传感器的基础探测距离
+
         /// <summary>
         /// 地面修正速度。
         /// 用于在检测到地面但距离过近时，将角色“吸附”到理想的地面高度，防止抖动。
         /// </summary>
-        private Vector3 currentGroundAdjustmentVelocity;    
+        private Vector3 currentGroundAdjustmentVelocity;
+
         private int currentLayer; // 缓存当前层级，用于检测层级变化
 
-        [Header("Sensor Settings:")] 
-        [SerializeField] private bool isInDebugMode;
+        [Header("Sensor Settings:")] [SerializeField]
+        private bool isInDebugMode;
+
         /// <summary>
         /// 是否使用扩展探测范围。
         /// 在空中时开启此选项可延长射线，防止角色在下落过程中过早判定为“接地”。
         /// </summary>
-        private bool isUsingExtendedSensorRange = true; 
+        private bool isUsingExtendedSensorRange = true;
 
         #endregion
 
@@ -77,12 +80,12 @@ namespace AdvancedController
             }
 
             currentGroundAdjustmentVelocity = Vector3.zero;
-            
+
             // 动态调整射线长度：如果在空中（扩展模式），则增加探测距离
             sensor.castLength = isUsingExtendedSensorRange
                 ? baseSensorRange + colliderHeight * tr.localScale.x * stepHeightRatio
                 : baseSensorRange;
-                
+
             sensor.Cast(); // 发射射线
 
             isGrounded = sensor.HasDetectedHit();
@@ -98,7 +101,7 @@ namespace AdvancedController
             // 计算这一帧需要移动多少距离才能完美贴合地面
             currentGroundAdjustmentVelocity = tr.up * (distanceToGo / Time.fixedDeltaTime);
         }
-        
+
         public bool IsGrounded() => isGrounded;
         public Vector3 GetGroundNormal() => sensor.GetNormal();
 
@@ -107,7 +110,7 @@ namespace AdvancedController
         /// 注意：这里不仅应用了外部传入的速度，还叠加了地面修正速度。
         /// </summary>
         public void SetVelocity(Vector3 velocity) => rb.linearVelocity = velocity + currentGroundAdjustmentVelocity;
-        
+
         public void SetExtendSensorRange(bool isExtended) => isUsingExtendedSensorRange = isExtended;
 
         private void Setup()
@@ -152,12 +155,12 @@ namespace AdvancedController
         private void RecalibrateSensor()
         {
             sensor ??= new RaycastSensor(tr);
-            
+
             sensor.SetCastOrigin(col.bounds.center);
             sensor.SetCastDirection(RaycastSensor.CastDirection.Down);
             RecalculateSensorLayerMask();
 
-            const float safetyDistanceFactor = 0.001f;  // 安全系数，防止浮点数误差导致检测失效
+            const float safetyDistanceFactor = 0.001f; // 安全系数，防止浮点数误差导致检测失效
 
             // 计算传感器长度：包含胶囊体主体部分 + 台阶高度部分
             float length = colliderHeight * (1f - stepHeightRatio) * 0.5f + colliderHeight * stepHeightRatio;
@@ -180,7 +183,7 @@ namespace AdvancedController
             // 这样胶囊体主体就不会包含底部的“台阶空间”
             col.height = colliderHeight * (1f - stepHeightRatio);
             col.radius = colliderThickness / 2f;
-            
+
             // 计算中心点偏移，确保胶囊体底部留出台阶高度的空间
             col.center = colliderOffset * colliderHeight + new Vector3(0f, stepHeightRatio * col.height / 2f, 0f);
 
@@ -189,7 +192,7 @@ namespace AdvancedController
             {
                 col.radius = col.height / 2f;
             }
-            
+
             RecalibrateSensor();
         }
     }

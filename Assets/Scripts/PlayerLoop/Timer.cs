@@ -10,7 +10,9 @@ namespace ImprovedTimers
     public class CountdownTimer : Timer
     {
         // 构造函数：传入倒计时的初始时长（秒）
-        public CountdownTimer(float value) : base(value) { }
+        public CountdownTimer(float value) : base(value)
+        {
+        }
 
         /// <summary>
         /// 每一帧执行的逻辑（由 TimerManager 调用）。
@@ -29,13 +31,13 @@ namespace ImprovedTimers
                 Stop();
             }
         }
-        
+
         /// <summary>
         /// 判断倒计时是否结束。
         /// </summary>
         public override bool IsFinished => CurrentTime <= 0;
     }
-    
+
     /// <summary>
     /// 计时器抽象基类。
     /// 实现了 IDisposable 模式，确保计时器在销毁时能自动从管理器中移除，防止内存泄漏。
@@ -44,7 +46,7 @@ namespace ImprovedTimers
     {
         // 当前剩余时间（秒）
         public float CurrentTime { get; protected set; }
-        
+
         // 是否正在运行
         public bool IsRunning { get; private set; }
 
@@ -59,6 +61,7 @@ namespace ImprovedTimers
 
         // 计时器开始事件
         public Action OnTimerStart = delegate { };
+
         // 计时器结束事件
         public Action OnTimerStop = delegate { };
 
@@ -99,13 +102,13 @@ namespace ImprovedTimers
 
         // 抽象方法：子类必须实现具体的更新逻辑（如倒计时、正计时等）
         public abstract void Tick();
-        
+
         // 抽象属性：子类必须定义“完成”的条件
         public abstract bool IsFinished { get; }
 
         // 恢复运行（不重置时间）
         public void Resume() => IsRunning = true;
-        
+
         // 暂停运行（不重置时间）
         public void Pause() => IsRunning = false;
 

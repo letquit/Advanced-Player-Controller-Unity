@@ -17,7 +17,7 @@ namespace ImprovedTimers
     {
         // 存储注入的 PlayerLoop 系统引用，用于后续的移除操作
         private static PlayerLoopSystem timerSystem;
-        
+
         /// <summary>
         /// 初始化方法。
         /// 利用 RuntimeInitializeOnLoadMethod 特性，在程序集加载后自动执行，无需手动挂载脚本。
@@ -31,15 +31,16 @@ namespace ImprovedTimers
             // 尝试将 TimerManager 插入到 Update 循环的索引 0 位置（即 Update 阶段的最开始）
             if (!InsertTimerManager<Update>(ref currentPlayerLoop, 0))
             {
-                Debug.LogWarning("Improved Timers not initialized, unable to register TimerManager into the Update loop.");
+                Debug.LogWarning(
+                    "Improved Timers not initialized, unable to register TimerManager into the Update loop.");
                 return;
             }
-            
+
             // 应用修改后的循环结构到引擎
             PlayerLoop.SetPlayerLoop(currentPlayerLoop);
             // 打印当前的循环结构（通常用于调试，确认注入是否成功）
             PlayerLoopUtils.PrintPlayerLoop(currentPlayerLoop);
-            
+
             // --- 编辑器专用逻辑 ---
 #if UNITY_EDITOR
             // 移除旧的事件监听（防止重复挂载）
@@ -59,7 +60,7 @@ namespace ImprovedTimers
                     RemoveTimerManager<Update>(ref currentPlayerLoop);
                     // 应用还原后的循环
                     PlayerLoop.SetPlayerLoop(currentPlayerLoop);
-                    
+
                     // 清空计时器管理器的静态数据，防止下次播放时数据残留
                     TimerManager.Clear();
                 }
@@ -90,9 +91,9 @@ namespace ImprovedTimers
             // 定义新的 PlayerLoopSystem 结构
             timerSystem = new PlayerLoopSystem()
             {
-                type = typeof(TimerManager),        // 系统类型标识，用于调试和查找
+                type = typeof(TimerManager), // 系统类型标识，用于调试和查找
                 updateDelegate = TimerManager.UpdateTimers, // 核心：绑定每一帧需要执行的静态方法
-                subSystemList = null                // 没有子系统
+                subSystemList = null // 没有子系统
             };
 
             // 调用工具类将系统插入到指定位置

@@ -26,7 +26,7 @@ namespace UnityUtils.LowLevel
 
             // 将固定的数组转换为可修改的 List，以便进行增删操作
             var playerLoopSystemList = new List<PlayerLoopSystem>(loop.subSystemList);
-            
+
             // 遍历当前层级的所有子系统
             for (int i = 0; i < playerLoopSystemList.Count; ++i)
             {
@@ -41,7 +41,7 @@ namespace UnityUtils.LowLevel
                     // 注意：这里没有 break，以防有重复注册的情况（虽然通常不应重复）
                 }
             }
-            
+
             // 递归处理：遍历子系统的子系统，确保深层嵌套的系统也能被找到并移除
             HandleSubSystemLoopForRemoval<T>(ref loop, systemToRemove);
         }
@@ -60,7 +60,7 @@ namespace UnityUtils.LowLevel
                 RemoveSystem<T>(ref loop.subSystemList[i], systemToRemove);
             }
         }
-        
+
         /// <summary>
         /// 将系统插入到 PlayerLoop 的指定位置。
         /// </summary>
@@ -75,14 +75,14 @@ namespace UnityUtils.LowLevel
             if (loop.type != typeof(T)) return HandleSubSystemLoop<T>(ref loop, systemToInsert, index);
 
             // 找到了目标节点（例如 Update 阶段），开始插入逻辑
-            
+
             var playerLoopSystemList = new List<PlayerLoopSystem>();
             // 如果当前已有子系统，先加入列表
             if (loop.subSystemList != null) playerLoopSystemList.AddRange(loop.subSystemList);
-            
+
             // 在指定索引处插入新系统
             playerLoopSystemList.Insert(index, systemToInsert);
-            
+
             // 更新 subSystemList
             loop.subSystemList = playerLoopSystemList.ToArray();
             return true;
@@ -106,7 +106,7 @@ namespace UnityUtils.LowLevel
 
             return false;
         }
-        
+
         /// <summary>
         /// 打印当前的 PlayerLoop 结构到控制台，用于调试。
         /// </summary>
@@ -114,13 +114,13 @@ namespace UnityUtils.LowLevel
         {
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("Unity Player Loop");
-            
+
             // 遍历顶层子系统
             foreach (PlayerLoopSystem subSystem in loop.subSystemList)
             {
                 PrintSubSystem(subSystem, sb, 0);
             }
-            
+
             Debug.Log(sb.ToString());
         }
 
@@ -134,7 +134,7 @@ namespace UnityUtils.LowLevel
         {
             // 根据层级添加空格缩进，然后添加系统类型名称
             sb.Append(' ', level * 2).AppendLine(system.type.ToString());
-            
+
             // 如果没有子系统，则结束当前分支的打印
             if (system.subSystemList == null || system.subSystemList.Length == 0) return;
 

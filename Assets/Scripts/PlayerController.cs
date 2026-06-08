@@ -2,7 +2,7 @@ using System;
 using ImprovedTimers;
 using Sirenix.OdinInspector;
 using UnityEngine;
-using UnityUtils; 
+using UnityUtils;
 using UnityUtils.StateMachine;
 using Vector3 = UnityEngine.Vector3;
 
@@ -13,31 +13,31 @@ namespace AdvancedController
     public class PlayerController : MonoBehaviour
     {
         #region Fields (字段与变量)
-        
+
         // --- 序列化字段 (Inspector 面板可配置) ---
         [SerializeField, Required] private InputReader input; // 输入组件 (Odin Inspector 的 Required 标签确保不为空)
         [SerializeField] private Transform cameraTransform; // 摄像机引用，用于计算摄像机相对方向
-        
+
         private bool jumpInputIsLocked, jumpKeyWasPressed, jumpKeyWasLetGo, jumpKeyIsPressed;
 
         // --- 移动参数 ---
-        public float movementSpeed = 7f;       // 地面移动速度
-        public float airControlSpeed = 2f;      // 空中控制系数
-        public float jumpSpeed = 10f;           // 跳跃初速度
-        public float jumpDuration = 0.2f;       // 跳跃持续时间 (用于控制跳跃手感)
-        public float airFriction = 0.5f;        // 空中摩擦力
-        public float groundFriction = 100f;     // 地面摩擦力
-        public float gravity = 30f;             // 重力
-        public float slideGravity = 5f;         // 滑行时的额外重力
-        public float slopeLimit = 30f;          // 坡度限制 (超过此角度视为太陡，触发滑行)
-        public bool useLocalMomentum;           // 是否使用局部坐标系的动量
+        public float movementSpeed = 7f; // 地面移动速度
+        public float airControlSpeed = 2f; // 空中控制系数
+        public float jumpSpeed = 10f; // 跳跃初速度
+        public float jumpDuration = 0.2f; // 跳跃持续时间 (用于控制跳跃手感)
+        public float airFriction = 0.5f; // 空中摩擦力
+        public float groundFriction = 100f; // 地面摩擦力
+        public float gravity = 30f; // 重力
+        public float slideGravity = 5f; // 滑行时的额外重力
+        public float slopeLimit = 30f; // 坡度限制 (超过此角度视为太陡，触发滑行)
+        public bool useLocalMomentum; // 是否使用局部坐标系的动量
 
         // --- 组件与辅助对象 ---
-        private Transform tr;                   // 缓存 Transform 组件
-        private PlayerMover mover;              // 角色移动逻辑组件
+        private Transform tr; // 缓存 Transform 组件
+        private PlayerMover mover; // 角色移动逻辑组件
         private CeilingDetector ceilingDetector; // 天花板检测组件
-        private StateMachine stateMachine;        // 状态机实例
-        private CountdownTimer jumpTimer;         // 跳跃计时器 (来自 ImprovedTimers)
+        private StateMachine stateMachine; // 状态机实例
+        private CountdownTimer jumpTimer; // 跳跃计时器 (来自 ImprovedTimers)
 
         // --- 动量与速度 ---
         private Vector3 momentum, savedVelocity, savedMovementVelocity;
@@ -54,10 +54,10 @@ namespace AdvancedController
             tr = transform;
             mover = GetComponent<PlayerMover>();
             ceilingDetector = GetComponent<CeilingDetector>();
-            
+
             // 初始化跳跃计时器
             jumpTimer = new CountdownTimer(jumpDuration);
-            
+
             // 设置状态机逻辑
             SetupStateMachine();
         }
@@ -76,15 +76,17 @@ namespace AdvancedController
         /// </summary>
         private void HandleJumpKeyInput(bool isButtonPressed)
         {
-            if (!jumpKeyIsPressed && isButtonPressed) 
-            { 
+            if (!jumpKeyIsPressed && isButtonPressed)
+            {
                 jumpKeyWasPressed = true; // 标记为刚按下
             }
-            if (jumpKeyIsPressed && !isButtonPressed) 
-            { 
-                jumpKeyWasLetGo = true;  // 标记为刚松开
+
+            if (jumpKeyIsPressed && !isButtonPressed)
+            {
+                jumpKeyWasLetGo = true; // 标记为刚松开
                 jumpInputIsLocked = false; // 解锁输入锁
             }
+
             jumpKeyIsPressed = isButtonPressed; // 更新当前按键状态
         }
 
@@ -96,7 +98,7 @@ namespace AdvancedController
         private void SetupStateMachine()
         {
             stateMachine = new StateMachine();
-            
+
             // 创建所有状态实例
             var grounded = new GroundedState(this);
             var falling = new FallingState(this);
@@ -125,27 +127,31 @@ namespace AdvancedController
             At(rising, grounded, () => mover.IsGrounded() && !IsGroundTooSteep());
             At(rising, sliding, () => mover.IsGrounded() && IsGroundTooSteep());
             At(rising, falling, () => IsFalling());
+            // 上升 -> 下落：当检测到天花板时
+            At(rising, falling, () => ceilingDetector != null && ceilingDetector.HitCeiling());
 
             // 跳跃状态的转换
             // 跳跃 -> 上升：当跳跃计时器结束 或 松开跳跃键时
-            At(jumping, rising, ()=> jumpTimer.IsFinished || jumpKeyWasLetGo);
+            At(jumping, rising, () => jumpTimer.IsFinished || jumpKeyWasLetGo);
+            // 跳跃 -> 下落：当检测到天花板时
+            At(jumping, falling, (() => ceilingDetector != null && ceilingDetector.HitCeiling()));
 
             // 设置初始状态为 "下落" (Falling)，确保角色一开始在空中也能正确处理
             stateMachine.SetState(falling);
         }
 
         // 辅助方法：添加状态转换
-        private void At(IState from, IState to, Func<bool> condition) 
+        private void At(IState from, IState to, Func<bool> condition)
             => stateMachine.AddTransition(from, to, condition);
-        
+
         // 辅助方法：添加任意状态转换 (Any)
-        private void Any<T>(IState to, Func<bool> condition) 
+        private void Any<T>(IState to, Func<bool> condition)
             => stateMachine.AddAnyTransition(to, condition);
 
         // --- 辅助判断函数 ---
         private bool IsRising() => VectorMath.GetDotProduct(GetMomentum(), tr.up) > 0f;
         private bool IsFalling() => VectorMath.GetDotProduct(GetMomentum(), tr.up) < 0f;
-        
+
         // 判断地面坡度是否太陡 (超过 slopeLimit 度)
         private bool IsGroundTooSteep() => Vector3.Angle(mover.GetGroundNormal(), tr.up) > slopeLimit;
 
@@ -161,8 +167,8 @@ namespace AdvancedController
         private void FixedUpdate()
         {
             stateMachine.FixedUpdate(); // 状态机的物理更新
-            mover.CheckForGround();     // 检测地面碰撞
-            HandleMomentum();           // 处理动量逻辑 (重力、摩擦力等)
+            mover.CheckForGround(); // 检测地面碰撞
+            HandleMomentum(); // 处理动量逻辑 (重力、摩擦力等)
 
             // 计算最终速度
             // 如果是地面状态，应用移动速度；否则仅应用动量
@@ -176,6 +182,9 @@ namespace AdvancedController
             savedMovementVelocity = CalculateMovementVelocity();
 
             ResetJumpKeys(); // 重置输入按键状态
+
+            // 重置天花板检测器
+            if (ceilingDetector != null) ceilingDetector.Reset();
         }
 
         // --- 移动计算 ---
@@ -184,11 +193,11 @@ namespace AdvancedController
         private Vector3 CalculateMovementDirection()
         {
             // 计算基于摄像机视角的移动方向
-            Vector3 direction = cameraTransform == null 
+            Vector3 direction = cameraTransform == null
                 ? tr.right * input.Direction.x + tr.forward * input.Direction.y
-                : Vector3.ProjectOnPlane(cameraTransform.right, tr.up).normalized * input.Direction.x + 
+                : Vector3.ProjectOnPlane(cameraTransform.right, tr.up).normalized * input.Direction.x +
                   Vector3.ProjectOnPlane(cameraTransform.forward, tr.up).normalized * input.Direction.y;
-            
+
             // 限制向量长度
             return direction.magnitude > 1f ? direction.normalized : direction;
         }
@@ -247,6 +256,7 @@ namespace AdvancedController
                 {
                     momentum = VectorMath.RemoveDotVector(momentum, tr.up);
                 }
+
                 Vector3 slideDirection = Vector3.ProjectOnPlane(-tr.up, mover.GetGroundNormal()).normalized;
                 momentum += slideDirection * (slideGravity * Time.deltaTime);
             }
@@ -269,7 +279,7 @@ namespace AdvancedController
         }
 
         // --- 状态回调方法 (通常在状态类中被调用) ---
-        
+
         /// <summary>
         /// 跳跃开始时调用。
         /// </summary>
@@ -307,8 +317,22 @@ namespace AdvancedController
             OnLand.Invoke(collisionVelocity);
         }
 
+        /// <summary>
+        /// 处理开始下落时的动量转换逻辑。
+        /// 将当前动量中的垂直向上分量反转为向下方向，同时保留水平方向的动量。
+        /// </summary>
+        public void OnFallStart()
+        {
+            // 提取当前动量在物体向上方向的投影向量
+            var currentUpdMomentum = VectorMath.ExtractDotVector(momentum, tr.up);
+            // 从总动量中移除向上方向的分量，从而保留水平动量
+            momentum = VectorMath.RemoveDotVector(momentum, tr.up);
+            // 将原有的向上动量大小反转为向下方向，并应用到总动量中
+            momentum -= tr.up * currentUpdMomentum.magnitude;
+        }
+
         // --- 辅助方法 ---
-        
+
         // 滑行时的水平动量调整
         private void HandleSliding(ref Vector3 horizontalMomentum)
         {
@@ -329,6 +353,7 @@ namespace AdvancedController
                 {
                     movementVelocity = VectorMath.RemoveDotVector(movementVelocity, horizontalMomentum.normalized);
                 }
+
                 horizontalMomentum += movementVelocity * (Time.deltaTime * airControlSpeed * 0.25f);
             }
             else
